@@ -1,121 +1,107 @@
-# Servidor Web PHP + MySQL
+# Sistema de Autenticação — PHP e MySQL
 
-Ambiente simples para atividades com PHP e MySQL no GitHub Codespaces.
+Projeto desenvolvido em PHP com PDO e MariaDB/MySQL, executado no GitHub Codespaces. A aplicação permite cadastrar usuários, entrar no sistema, alterar a senha e excluir a própria conta.
 
-## Recursos
+## Funcionalidades
 
-- PHP 8.2 com Apache
-- MariaDB/MySQL no mesmo container
-- phpMyAdmin para administrar o banco pelo navegador
-- Cliente `mysql` no terminal
-- Pasta `htdocs` como raiz do projeto PHP
-- Página exemplo com "Olá Mundo"
+- Cadastro de usuários com validação de e-mail.
+- Login com verificação segura de senha usando `password_verify()`.
+- Armazenamento de senhas como hash usando `password_hash()`, sem salvar a senha original.
+- Alteração da senha da conta autenticada.
+- Exclusão da própria conta.
+- Encerramento da sessão (logout).
+- Consultas preparadas com PDO, placeholders e `bindParam()` para manipulação dos dados.
 
-## Como usar
+## Estrutura do projeto
 
-1. Crie uma cópia deste repositório usando o botão `Use this template`.
-2. Na cópia do repositório pelo botão "<> Code" > "Codespaces" > "Create codespace on master" para abrir o repositório no GitHub Codespaces.
-3. Aguarde o ambiente iniciar.
+- `.devcontainer/`: configuração do ambiente do Codespaces.
+- `htdocs/`: arquivos PHP e CSS da aplicação (raiz pública do Apache).
+  - `conecta.php`: inicia a sessão e conecta ao banco.
+  - `index.php`: tela de login.
+  - `cadastro.php`: cadastro de usuários.
+  - `inicio.php`: página acessível após o login.
+  - `senha.php`: alteração de senha.
+  - `excluir_conta.php`: exclusão da conta autenticada.
+  - `sair.php`: encerramento da sessão.
+  - `topo.php` e `rodape.php`: estrutura HTML compartilhada.
+  - `estilo.css`: estilos da aplicação.
+- `backup.sql`: exportação da estrutura do banco de dados.
+
+## Ambiente
+
+O template do Codespaces fornece:
+
+- PHP 8.2 com Apache.
+- MariaDB/MySQL no mesmo container.
+- phpMyAdmin.
+- Cliente `mysql` no terminal.
 
 Os serviços do Apache e do MariaDB são iniciados automaticamente quando o Codespace abre.
 
-## Acessos
+## Como executar no GitHub Codespaces
 
-No GitHub Codespaces, acesse a aplicação pela URL da porta `80`.
-
-Para encontrar essa URL:
-
-1. Abra a aba `Ports` no painel inferior do VS Code.
-2. Procure a porta `80`.
-3. Clique em `Open in Browser`.
-
-A URL normalmente aparece neste formato:
-
-```text
-https://NOME-DO-CODESPACE-80.app.github.dev
-```
-
-Teste acessar o phpMyAdmin pelo url:
-
-```text
-https://NOME-DO-CODESPACE-80.app.github.dev/phpmyadmin/
-```
-
-No phpMyAdmin, entre com o usuário `root` e deixe o campo de senha vazio.
-
-Nenhum banco de dados é criado automaticamente. Crie o banco pelo phpMyAdmin ou pelo terminal.
-
-## Terminal MySQL
-
-Para entrar no MySQL como root:
+1. Abra este repositório e crie um Codespace pela opção **Code → Codespaces → Create codespace on main**.
+2. Aguarde a inicialização do ambiente.
+3. No terminal do Codespace, crie o banco e a tabela com o comando:
 
 ```bash
-mysql -u root
+mysql -u root -e "CREATE DATABASE IF NOT EXISTS sistema; USE sistema; CREATE TABLE IF NOT EXISTS usuarios (id INT AUTO_INCREMENT PRIMARY KEY, email VARCHAR(255) NOT NULL UNIQUE, senha VARCHAR(255) NOT NULL);"
 ```
 
-## Se o banco nao conectar
+4. Abra a aba **Ports**, localize a porta **80** e clique em **Open in Browser**.
+5. A aplicação será aberta na URL encaminhada pelo Codespaces.
 
-Se aparecer erro de conexão com o MySQL/MariaDB ou com o phpMyAdmin, rode:
+### Acesso ao phpMyAdmin
+
+Na aba **Ports**, abra a URL da porta 80 e acrescente `/phpmyadmin/`.
+
+No ambiente padrão do template, entre com:
+
+- Usuário: `root`
+- Senha: em branco
+
+## Banco de dados
+
+O banco utilizado pela aplicação se chama `sistema` e contém a tabela `usuarios`:
+
+| Campo | Tipo | Restrições |
+|---|---|---|
+| `id` | INT | Chave primária e incremento automático |
+| `email` | VARCHAR(255) | Único e obrigatório |
+| `senha` | VARCHAR(255) | Obrigatório; armazena o hash da senha |
+
+A conexão PHP utiliza o host `127.0.0.1`, porta `3306`, usuário `root`, senha vazia e banco `sistema`, conforme a configuração do Codespaces deste template.
+
+## Segurança
+
+- As consultas ao banco utilizam `prepare()`, placeholders e `bindParam()`.
+- As senhas são processadas com `password_hash()` no cadastro e na alteração.
+- O login valida a senha com `password_verify()`.
+- As páginas internas verificam se existe uma sessão autenticada.
+- O identificador da sessão é renovado após o login bem-sucedido.
+
+No login com hash, a consulta preparada localiza o usuário pelo e-mail; a senha é verificada em PHP com `password_verify()`, pois não é possível comparar diretamente a senha digitada com o hash por igualdade no SQL.
+
+## Backup e restauração
+
+Para gerar um novo backup do banco no terminal do Codespace:
 
 ```bash
-bash .devcontainer/start-codespace-services.sh
+mysqldump -u root sistema > backup.sql
 ```
 
-Depois tente entrar novamente.
-
-Para criar um banco de dados pelo terminal:
+Para restaurar o backup em um banco já criado:
 
 ```bash
-CREATE DATABASE nome_do_banco;
+mysql -u root sistema < backup.sql
 ```
 
-## Exemplo de conexao PHP
+O arquivo `backup.sql` incluído neste repositório contém a estrutura da tabela e não inclui contas de teste. Não publique dados pessoais nem credenciais reais em um repositório público.
 
-Depois de criar um banco, use o host `127.0.0.1` para conectar no MariaDB criando o arquivo conecta.php com o código abaixo:
+## Verificação de sintaxe PHP
 
-```php
-<?php
-try {
-    $conn = new PDO('mysql:host=127.0.0.1;port=3306;dbname=nome_do_banco;charset=utf8', 'root', '');
-    $conn->setAttribute(PDO::ATTR_ERRMODE, PDO::ERRMODE_EXCEPTION);
-    echo 'Conectado ao banco de dados!';
-} catch (PDOException $e) {
-    die('Erro ao conectar: ' . $e->getMessage());
-}
-```
-Para testar, acrescente `/conecta.php` no final do endereço, por exemplo:
-
-```text
-https://NOME-DO-CODESPACE-80.app.github.dev/conecta.php
-```
-
-Note que foram usados esses dados no código PHP ao MariaDB dentro do Codespace:
-
-```text
-Host: 127.0.0.1
-Porta: 3306
-Usuario: root
-Senha: em branco
-```
-
-## Salvando o banco de dados
-
-Os bancos criados no MariaDB ficam salvos apenas dentro do Codespace atual.
-
-Se você parar e abrir o mesmo Codespace novamente, os dados normalmente continuam disponíveis. Mas, se o Codespace for apagado, recriado ou reconstruído, os bancos podem ser perdidos.
-
-Para guardar um banco importante, exporte o banco para um arquivo `.sql` na raiz do projeto.
-
-Exemplo:
+Para verificar a sintaxe de todos os arquivos PHP:
 
 ```bash
-mysqldump -u root nome_do_banco > backup.sql
-```
-
-Esse comando cria o arquivo `backup.sql` na raiz do projeto, baixe ou comite ele no projeto.
-
-Para restaurar o backup depois:
-
-```bash
-mysql -u root nome_do_banco < backup.sql
+for arquivo in htdocs/*.php; do php -l "$arquivo" || exit 1; done
 ```
